@@ -16,4 +16,4 @@ Copy-Item  $exepath -Destination $resultPath;
 
 cd $resultPath;
 
-#windeployqt.exe --qmldir .. --release --no-compiler-runtime --no-translations FoilBrowser.exe;
+windeployqt.exe --qmldir .. --release --no-compiler-runtime --no-translations FoilBrowser.exe;
