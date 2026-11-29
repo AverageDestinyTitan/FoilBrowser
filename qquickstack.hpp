@@ -82,7 +82,7 @@ public:
     }
 
     Q_INVOKABLE void deleteTab( qint64 idx){
-        if( (idx <0 || idx >= childItems().size()) || childItems().size() == 0){return;}
+        if( ( idx <0 || idx >= childItems().size() ) || childItems().size() <= 1){return;}
         childItems().at(idx)->deleteLater();
         switchToIndex(getCurrentIndex() -1); // switches to previous tab. Maybe I should make a convenience function to jump between tab indexes?
     }

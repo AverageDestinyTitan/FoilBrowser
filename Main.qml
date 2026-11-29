@@ -196,15 +196,20 @@ Window{
     }
   } // ![ColorAdjustmentsLoader]
 
-  TitleBar{
-    win: root;
+  TB{
+    // win: root;
     id: titleBar;
     height: root.m_tbWidth;
-    z: 0;
-    content: Rectangle{
-      color: root.color;
-      antialiasing: false; smooth: false;
-    }
+    z:  0;
+    visible: true;
+    width:root.width;
+    x: 0;
+    y: 0
+// Rectangle{
+//       color: "red";
+//       anchors.fill: parent;
+//       antialiasing: false; smooth: false;
+//     }
 
     TextButton{
       id: textBtn;

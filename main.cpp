@@ -32,13 +32,14 @@ wchar_t* getRawRootPath(int& lastChar){
     wchar_t* pathArr= new wchar_t[MAX_PATH];
     int idx = 0;
     GetModuleFileNameW(NULL, pathArr, MAX_PATH);
-    for(int i = 259; i >= 3; --i){
-        if(pathArr[i] != L'\\'){continue;}
-        else{idx = i;break;}
+    for(int i = 3; i <=259; i++){
+        if(pathArr[i] == L'\\'){idx = i;}
     }
-    pathArr [idx + 1]= L'\0';
+    pathArr [idx + 1]= L'\0'; // terminate string
     lastChar = idx+1;
-    qDebug()<<"IDX: "<<idx;
+    // qDebug()<<"IDX: "<<idx;
+    // qDebug()<<"STR" <<QString(pathArr);
+    // qDebug() << "idx@ch" << pathArr[lastChar];
     return pathArr;
 }
 int main(int argc, char *argv[])
@@ -46,8 +47,13 @@ int main(int argc, char *argv[])
     int lastIDX = 0;
     wchar_t* dllpath = getRawRootPath(lastIDX);
     wchar_t* lib_suffix = new wchar_t[4]{ L'L', L'I' , L'B', L'\0'};
-    memcpy(dllpath + lastIDX, lib_suffix, sizeof(dllpath));
-    AddDllDirectory(dllpath);
+    memcpy(dllpath + lastIDX, lib_suffix, 8);
+    DLL_DIRECTORY_COOKIE cookie=AddDllDirectory(dllpath);
+    // if((long long)cookie == 0){
+    DWORD err = GetLastError();
+        qDebug() <<"LSTERR: "<<err;
+    qDebug()<<"COOKIE: "<<(long long) cookie;
+    // }
     delete[] lib_suffix;
     lib_suffix = nullptr;
 
@@ -109,6 +115,9 @@ int main(int argc, char *argv[])
     qDebug() << qgetenv("QTWEBENGINE_CHROMIUM_FLAGS");
     qDebug()<< QString(dllpath);
 
+    Beep(500, 30);
+    Beep(800, 70);
+    Beep(1500, 100);
 
     QQmlApplicationEngine engine;
     engine.loadFromModule( "App.Core", "Main" );
