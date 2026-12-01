@@ -207,3 +207,6 @@ RUNTIMEDLLS/PATH.txt
 *test*.*
 
 QSBTOOLS/
+
+usr/*web*/
+usr/*test*/

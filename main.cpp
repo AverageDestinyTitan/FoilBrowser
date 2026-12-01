@@ -85,19 +85,25 @@ int main(int argc, char *argv[])
     QtWebEngineQuick::initialize();
     QApplication app(argc, argv);
     //Creating cache dirs...
-    Q_FileHelper::mkFolder("webcache");
-    Q_FileHelper::mkFolder("webstorage");
+    Q_FileHelper::mkFolder("usr");
+    Q_FileHelper::mkFolder("usr/shaders");
+    Q_FileHelper::mkFolder("usr/qml");
+    Q_FileHelper::mkFolder("usr/webcache");
+    Q_FileHelper::mkFolder("usr/webstorage");
     Q_FileHelper::mkFolder("qmlcache");
     qputenv( "QML_DISK_CACHE_PATH", QByteArray(Q_FileHelper::getLocalResource("qmlcache").toString().toLocal8Bit())); // Will need this sooner or later...
 
     bool wipeHistoryOnClose = true; // will expose an option to un-set this
 
+    qDebug()<<"usrstr: "<< Q_FileHelper::getLocalResource("usr/webcache", false);
+
     //WEBENGINEPROFILE SETTINGS:
-    QWebEngineProfile::defaultProfile()->setCachePath( Q_FileHelper::getLocalResource("webcache", true).toString() );
-    QWebEngineProfile::defaultProfile()->setPersistentStoragePath( Q_FileHelper::getLocalResource("webstorage", true).toString() );
+    QWebEngineProfile::defaultProfile()->setCachePath( Q_FileHelper::getLocalResource("usr/webcache", false).toString() );
+    QWebEngineProfile::defaultProfile()->setPersistentStoragePath( Q_FileHelper::getLocalResource("usr/webstorage", false).toString() );
     QWebEngineProfile::defaultProfile()->setHttpCacheType(QWebEngineProfile::HttpCacheType::DiskHttpCache);
     QWebEngineProfile::defaultProfile() ->setPersistentCookiesPolicy(QWebEngineProfile::PersistentCookiesPolicy::AllowPersistentCookies);
     QWebEngineProfile::defaultProfile() ->setPersistentPermissionsPolicy(QWebEngineProfile::PersistentPermissionsPolicy::AskEveryTime);
+    QWebEngineProfile::defaultProfile()->setHttpAcceptLanguage("en-US");
 
     int fontid = QFontDatabase::addApplicationFont(Q_FileHelper::getLocalResource("font/FONT_MAIN.ttf").toString() ); // consider custom fonts?
     if(fontid != -1){
@@ -111,10 +117,7 @@ int main(int argc, char *argv[])
             app.setFont( globalFont );
         }
     }
-
     qDebug() << qgetenv("QTWEBENGINE_CHROMIUM_FLAGS");
-    qDebug()<< QString(dllpath);
-
     Beep(500, 30);
     Beep(800, 70);
     Beep(1500, 100);
@@ -133,9 +136,9 @@ int main(int argc, char *argv[])
         widg->showWithReq(wnd, req);
     });
     wnd->setVisible(true);
+
     int ret = QApplication::exec( );
     // after exec:
     if(wipeHistoryOnClose == true)QWebEngineProfile::defaultProfile() -> clearAllVisitedLinks();
-
     return ret;
 }

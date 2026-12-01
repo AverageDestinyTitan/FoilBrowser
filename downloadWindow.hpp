@@ -15,7 +15,7 @@ class Q_DownloadWindow : public QWidget{
 
 public:
 
-    Q_DownloadWindow(QWidget* parent = nullptr){
+    explicit Q_DownloadWindow(QWidget* parent = nullptr){
         this -> setWindowFlags(Qt::WindowStaysOnTopHint| Qt::Tool );
         m_rejectButton.setFlat(true);
         m_acceptButton.setFlat(true);
@@ -63,7 +63,10 @@ protected:
         }
     }
     void closeEvent(QCloseEvent* event)override{
-        rejectDownload();
+        if(m_requestPointer !=nullptr){
+            if(m_requestPointer->state() == QWebEngineDownloadRequest::DownloadRequested)
+            {rejectDownload();}
+        }
         event->setAccepted(true);
     }
 

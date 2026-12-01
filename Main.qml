@@ -18,9 +18,6 @@ Window{
   height: 600;
   minimumHeight: root.m_tbWidth;
   minimumWidth: 450;
-  // flags: Qt.Window | Qt.FramelessWindowHint; //Frameless window that doesn't close upon losing focus.
-  // visibility: Window.Windowed;
-  // visible: false; // set true by C++
   color: "#808080";
   Rectangle{
     id: baserect; // solely to allow shader effects to be applied across the whole window
@@ -31,11 +28,11 @@ Window{
 
   SearchEngineHelper{
   id: urlHelper;
+  objectName:"searchHandler";
   }
-  property alias backColor : root.color; //Alias "backColor" for the Window's background color
-  property int tabLimit: -1; // Great for testing and performance.
-  // title: (currentView?.title ?? "Browser"); //qmllint disable missing-property
-  property Component webTabComponent : Qt.createComponent("WebTab.qml");
+  property alias backColor : root.color;
+  property int tabLimit: -1; // make this a property of QQUickStack
+  // property Component webTabComponent : Qt.createComponent("WebTab.qml");
   property Component pageLoaderComponent: Qt.createComponent("PageLoaderPopup.qml");
   property Component downloadPageComponent: Qt.createComponent("DownloadPage.qml");
   property Component permissionPageComponent: Qt.createComponent("PermissionPage.qml");
@@ -69,10 +66,6 @@ Window{
     smooth: false; antialiasing: false;
     onCurrentIndexChanged: console.log(webBox.currentIndex);
 
-    /*
-    NOTE:
-    The anchors and layers grouped properties are FUNCTIONAL within this type, however, the QML  Language Server is having difficulty parsing it.
-*/
     anchors{
       fill: root.contentItem;
       topMargin: titleBar.height;
@@ -128,33 +121,6 @@ Window{
       function onLoadProgressChanged(){console.log("Progress changed!");progressbar.value = webBox.readPropertyCache("loadProgress", 0.0)/100.0; console.log(webBox.readPropertyCache("loadProgress", 0.0)/100.0);}
     }
 
-//     function createTab(
-//       _url   = urlHelper.getEngineURL( ),
-// ,
-//     tabComponent = root.webTabComponent
-//     ) : void{
-//           console.log("count of children: " + webBox.children.length);
-//           if( ( webBox.children.length >= root.tabLimit )  && root.tabLimit !== -1) {return;}
-//           // let tab =  tabComponent.createObject(webBox, { url : _url});
-//           // webBox.registerTab(webBox.children.length -1);
-//           // webBox.createTab()
-
-//         }
-
-    Component.onCompleted:{
-      // webBox.setup();
-      webBox.registerComponent("WebTab.qml", "webtab");
-      webBox.createObject( "webtab", true, {url: urlHelper.getURL("")} );
-      // console.log("registered!");
-      // console.log(webBox.currentTab);
-      // searchBar.text = webBox.getPropertyByName(currentIndex, "url")
-    }
-    // onCurrentIndexChanged: console.log("IDX: "+this.currentIndex);
-    // onCurrentTabChanged: ;
-
-    // WebTab{}
-
-
   } // ![StackWidget]
   // property alias tabs: webBox.children;
   // property Item currentView: webBox.tabAtIndex(webBox.getcurrentIndex());
@@ -202,15 +168,9 @@ Window{
     height: root.m_tbWidth;
     z:  0;
     visible: true;
-    width:root.width;
+    width:root.width; // will need to smooth this out.
     x: 0;
     y: 0
-// Rectangle{
-//       color: "red";
-//       anchors.fill: parent;
-//       antialiasing: false; smooth: false;
-//     }
-
     TextButton{
       id: textBtn;
       x: 4; y: 4;
@@ -300,51 +260,12 @@ Window{
     }
   }
 
-  // Shortcut{
-  //   sequence: "Ctrl+Tab";
-  //   onActivated: {tabSwitcherLDR.active ^=1}}
   Shortcut{
     sequence: "Ctrl+T";
     onActivated: { webBox.createObject("webtab", true, {url: urlHelper.getURL("")});}}
   Shortcut{
     sequence: "Ctrl+W";
     onActivated: {webBox.deleteTab(webBox.currentIndex);}}
-
-  // calling gc() after the reload method helps keep RAM usage a little lower... Weird, I know.
-  Shortcut{
-    sequence: "Ctrl+R";
-    onActivated: ()=>{webBox.invokeNamedFunctionOnCurrentTab("reload"); gc();}}
-  Shortcut{
-    sequence: "Ctrl+Shift+R";
-    onActivated: ()=>{webBox.invokeNamedFunctionOnCurrentTab("reloadAndBypassCache");gc();}} // try a signal to request reloading!
-
-  Shortcut{
-    sequence: "Ctrl+1";
-    onActivated: {webBox.switchToIndex(0);}}
-  Shortcut{
-    sequence: "Ctrl+2";
-    onActivated: {webBox.switchToIndex(1);}}
-  Shortcut{
-    sequence: "Ctrl+3";
-    onActivated: {webBox.switchToIndex(2);}}
-  Shortcut{
-    sequence: "Ctrl+4";
-    onActivated: {webBox.switchToIndex(3);}}
-  Shortcut{
-    sequence: "Ctrl+5";
-    onActivated: {webBox.switchToIndex(4);}}
-  Shortcut{
-    sequence: "Ctrl+6";
-    onActivated: {webBox.switchToIndex(5);}}
-  Shortcut{
-    sequence: "Ctrl+7";
-    onActivated: {webBox.switchToIndex(6);}}
-  Shortcut{
-    sequence: "Ctrl+8";
-    onActivated: {webBox.switchToIndex(7);}}
-  Shortcut{
-    sequence: "Ctrl+9";
-    onActivated: {webBox.switchToIndex(8);}}
 
   Loader{
     active: root.enableShaders;
@@ -367,7 +288,7 @@ Window{
           property int depth_R: 3;
           property int depth_G: 3;
           property int depth_B: 2;
-          fragmentShader: Q_FileHelper.getLocalResource("shaders/shader.frag.qsb", true);
+          fragmentShader: Q_FileHelper.getLocalResource("usr/shaders/shaderMain.frag.qsb", true);
         }
       }// ![Effect source]
     }// ![Component Wrapper]
@@ -403,6 +324,7 @@ Window{
   }
 
   Component.onCompleted: {
+    console.log("wnd Component complete!");
     root.requestActivate();
     // fpsTimer.start();
     }
