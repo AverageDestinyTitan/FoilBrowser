@@ -27,6 +27,11 @@ Though, as of now, AI is not being used for any purposes whatsoever.
 // Folders "translations" and "qmltooling" are not strictly necessary in deployment.
 // The "\qml\QtQuick\Controls" folder contains files that may be safely removed.
 
+namespace globalVars{
+bool initWebEngine = true;
+
+};
+
 
 wchar_t* getRawRootPath(int& lastChar){
     wchar_t* pathArr= new wchar_t[MAX_PATH];
@@ -37,9 +42,6 @@ wchar_t* getRawRootPath(int& lastChar){
     }
     pathArr [idx + 1]= L'\0'; // terminate string
     lastChar = idx+1;
-    // qDebug()<<"IDX: "<<idx;
-    // qDebug()<<"STR" <<QString(pathArr);
-    // qDebug() << "idx@ch" << pathArr[lastChar];
     return pathArr;
 }
 int main(int argc, char *argv[])
@@ -51,7 +53,7 @@ int main(int argc, char *argv[])
     DLL_DIRECTORY_COOKIE cookie=AddDllDirectory(dllpath);
     // if((long long)cookie == 0){
     DWORD err = GetLastError();
-        qDebug() <<"LSTERR: "<<err;
+    qDebug() <<"LSTERR: "<<err;
     qDebug()<<"COOKIE: "<<(long long) cookie;
     // }
     delete[] lib_suffix;

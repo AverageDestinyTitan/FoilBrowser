@@ -27,10 +27,10 @@ class QQuickStack : public QQuickItem{
     QML_NAMED_ELEMENT(StackWidget)
     Q_PROPERTY(QQuickItem* currentTab READ getCurrentTab NOTIFY currentTabChanged FINAL)
     Q_PROPERTY(qint64 currentIndex READ getCurrentIndex WRITE switchToIndex NOTIFY currentIndexChanged FINAL)
-public:
 
+public:
     //Return value can only be used to check if the method was called (and therefore exists).
-    Q_INVOKABLE bool invokeNamedFunctionOnCurrentTab(const QByteArray& name){
+    Q_INVOKABLE inline bool invokeNamedFunctionOnCurrentTab(const QByteArray& name)noexcept{
         return QMetaObject::invokeMethod(getCurrentTab(), name);
     }
 
@@ -39,13 +39,13 @@ public:
         if(idx != -1)m_defaultCacheItems.removeAt(idx);
     }
 
-    Q_INVOKABLE void addCacheItem(const QString& item){
+    Q_INVOKABLE inline void addCacheItem(const QString& item){
         if(m_defaultCacheItems.contains(item) == false)m_defaultCacheItems.append(item); }
 
     // returns errorValue if read was unsuccessful
     Q_INVOKABLE QVariant readPropertyCache(const QString& propertyName, const QVariant& errorValue = false ){
         QQmlProperty prop = m_propertyCacheTable.value(propertyName);
-        return prop.isValid()? prop.read() : errorValue;
+        return prop.isValid() ? prop.read() : errorValue;
     }
 
     // returns true if cache write was valid and successful, otherwise returns false.
@@ -56,8 +56,7 @@ public:
                 QQmlProperty newProp(getCurrentTab(), propertyName);
                 if(newProp.isValid() == true)m_propertyCacheTable.insert(propertyName, newProp);
                 return true;
-            }else
-                if(insertIfMissing == false) return false;
+            }else if(insertIfMissing == false) return false;
         }
         prop.write(data);
         return true;
@@ -65,7 +64,7 @@ public:
 
     Q_INVOKABLE void rebuildPropertyCache(){
         this -> m_propertyCacheTable.clear();
-        for( const QString item : m_defaultCacheItems ){
+        for( const QString& item : (const QList<QString>)m_defaultCacheItems ){
             QQmlProperty prop(getCurrentTab(), item);
             if( prop.isValid() == true )m_propertyCacheTable.insert(item, prop);
         }
@@ -90,34 +89,33 @@ public:
         switchToIndex(getCurrentIndex() -1); // switches to previous tab. Maybe I should make a convenience function to jump between tab indexes?
     }
 
-    Q_INVOKABLE QQuickItem* getCurrentTab()const{
+    Q_INVOKABLE inline QQuickItem* getCurrentTab()const noexcept{
         return childItems().isEmpty()? nullptr : childItems().at( m_currentIndex );
     }
 
-    Q_INVOKABLE void ensureCorrectVisibility(){
+    Q_INVOKABLE void ensureCorrectVisibility()noexcept{
         QQuickItem* currentChild = getCurrentTab();
         if(currentChild == nullptr) return;
         for(int i = 0; i < childItems().size(); i++){
             if(this -> childItems().at(i) != currentChild){ this ->childItems().at(i) -> setVisible(false); }
         }
-        if(currentChild -> isVisible() == false)currentChild -> setVisible(true);
+        if(currentChild -> isVisible() == false)[[unlikely]]currentChild -> setVisible(true);
         if( childItems().at(getCurrentIndex()) ->size() != this ->size() ) childItems().at(m_currentIndex)->setSize(this->size());
         if(currentChild ->hasActiveFocus() == false) currentChild ->forceActiveFocus();
     }
 
     Q_INVOKABLE void registerComponent( const QByteArray& src, const QByteArray& nickname = ""){
-        if(m_componentTable.contains(nickname))return;
+        if(m_componentTable.contains(nickname))[[unlikely]]return;
         QPointer<QQmlComponent> ptr = new QQmlComponent(
             qmlEngine(this)
-            , src
-            , QQmlComponent::CompilationMode::PreferSynchronous);
-        m_componentTable.insertOrAssign({(nickname.isNull() || nickname.isEmpty()) ? src : nickname.toLower()}, ptr);
-        qDebug()<<"COMPONENT: "<<ptr.data();
+            , QUrl::fromLocalFile(src)
+            , QQmlComponent::CompilationMode::PreferSynchronous); // synchronous compilation is preferable.
+        m_componentTable.insertOrAssign({ (nickname.isNull() || nickname.isEmpty()) ? src : nickname.toLower() }, ptr);
+        // qDebug()<<"COMPONENT: "<<ptr.data();
     }
 
     Q_INVOKABLE void createObject(const QByteArray& nickname, bool focusOnCreation = true, const QVariantMap& properties = QVariantMap()){
-        if( m_componentTable[nickname].data()->isReady() == true){
-            qDebug()<<"READY!";
+        if( m_componentTable[nickname].data()->isReady() == true) [[likely]] {
             QQuickItem* obj =  qobject_cast<QQuickItem*>(m_componentTable[nickname]->createWithInitialProperties(properties));
             obj->setParentItem(this);
             switchToIndex(-1);
@@ -142,7 +140,6 @@ public:
                          [&](){  this -> ensureCorrectVisibility(); } );
         QObject::connect(this, &QQuickStack::currentTabChanged, this,[&](){ this -> rebuildPropertyCache(); });
 
-        // m_registerShortuct("reloadbinding", new QShortcut((Qt::CTRL|Qt::Key_R),(QObject*)window(),(QObject*)window(),[this](){invokeNamedFunctionOnCurrentTab("reload"); m_GC();}));
     }
 
 signals:
@@ -150,13 +147,13 @@ signals:
     void currentTabChanged();
 protected:
 
-    void classBegin()override{ // may or may not be useful later? :/
-        qDebug()<<"classBegin overridden, wnd: " << this->window();
-
+    void classBegin()override{
+        m_engineRef = qmlEngine(this);
     }
 
     void componentComplete()override{
-                m_registerShortuct("reloadbinding", new QShortcut((Qt::CTRL|Qt::Key_R),(QObject*)window(),(QObject*)window(),[this](){invokeNamedFunctionOnCurrentTab("reload"); m_GC();}));
+
+        m_registerShortuct("reloadbinding", new QShortcut((Qt::CTRL|Qt::Key_R),(QObject*)window(),(QObject*)window(),[this](){invokeNamedFunctionOnCurrentTab("reload"); m_GC();}));
         m_registerShortuct("cachelessreload", new QShortcut((Qt::CTRL|Qt::SHIFT|Qt::Key_R), (QObject*)window(),(QObject*)window(), [&](){invokeNamedFunctionOnCurrentTab("reloadAndBypassCache");m_GC();}));
         m_registerShortuct("jmptab1", new QShortcut(Qt::CTRL  | Qt::Key_1, (QObject*)window(),(QObject*)window(), [&](){switchToIndex(0); m_GC();}));
         m_registerShortuct("jmptab2", new QShortcut(Qt::CTRL | Qt::Key_2, (QObject*)window(),(QObject*)window(), [&](){switchToIndex(1); m_GC();}));
@@ -178,7 +175,6 @@ protected:
             delete tempMap;
         } // perhaps a defaultTabType should be specified in an INI file?
 
-
     }
 
 private:
@@ -186,9 +182,11 @@ private:
         // if( (m_shortcutTable.contains(name) == true) && (reassign == false) )return;
         m_shortcutTable.insert(name.toLower(), shortcut);
     }
-    inline void m_GC()noexcept{
-        if(isComponentComplete() == false)return;
-        qmlEngine(this) ->collectGarbage();
+    inline bool m_GC()noexcept{
+        if(isComponentComplete() == false)[[unlikely]]return 0;
+        if(m_engineRef == nullptr)[[unlikely]]return 0;
+        m_engineRef->collectGarbage();
+        return 1;
     }
 
     QHash< QByteArray , QPointer<QQmlComponent> > m_componentTable;
@@ -197,4 +195,5 @@ private:
     QList<QString> m_defaultCacheItems{"url", "loadProgress"};
     QHash<QByteArray,QPointer<QShortcut>> m_shortcutTable; // init in constructor
     QPointer<Q_Searcher> m_searchHandlerRef = nullptr;
+    QPointer<QQmlEngine> m_engineRef = nullptr;
 };
