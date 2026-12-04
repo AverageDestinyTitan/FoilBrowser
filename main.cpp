@@ -46,6 +46,7 @@ wchar_t* getRawRootPath(int& lastChar){
 }
 int main(int argc, char *argv[])
 {
+    // SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     int lastIDX = 0;
     wchar_t* dllpath = getRawRootPath(lastIDX);
     wchar_t* lib_suffix = new wchar_t[4]{ L'L', L'I' , L'B', L'\0'};
