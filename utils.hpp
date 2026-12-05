@@ -1,6 +1,6 @@
+#pragma once
 #ifndef UTILS_H
 #define UTILS_H
-#pragma once
 
 #include <QtQml/qqml.h>
 #include <QtCore/QFileInfo>
@@ -11,64 +11,51 @@
 #include <QRegularExpression>
 #include <Windows.h>
 
-// class Q_TYPEHELPERS : public QObject{
-//     Q_OBJECT
-//     QML_ELEMENT
-//     QML_SINGLETON
+// C-Style funcs:
+inline wchar_t* m_getRawRootPath(int& lastChar){
+    wchar_t* pathArr= new wchar_t[MAX_PATH];
+    int idx = 0;
+    GetModuleFileNameW(NULL, pathArr, MAX_PATH);
+    for(int i = 3; i <=259; i++){
+        if(pathArr[i] == L'\\'){idx = i;}
+    }
+    ZeroMemory((pathArr + idx + 1), MAX_PATH - idx - 1);
+    lastChar = idx+1;
+    return pathArr;
+}
 
-// public:
 
-//     template<size_t N>
-//     QString fromTChar(const TCHAR (&data)[N]){
-//         return QString::fromWCharArray(data);
-//     }
-
-//     TCHAR toTChar(const QString &data){
-//         TCHAR *charData = new TCHAR[data.length()];
-//         data.toWCharArray(charData);
-//         return *charData;
-//     }
-
-// };
-
-class Q_INIConfig : public QObject{
+class INIConfig : public QObject{
     Q_OBJECT
     QML_ELEMENT
-    QML_NAMED_ELEMENT(INIHelper)
 public:
-    void findCurrentPath(const bool haveBackslash){
-        if(path[0] == NULL){
-            // now we trim the path
-            for(int i = MAX_PATH; i == 0; i--){
-                if(path[i] != L'\\' ){ path[i] = NULL; }
-                if(path[i] == L'\\' && haveBackslash == true){break;}else
-                    if(path[i] == L'\\' && haveBackslash == false){path[i] = NULL; break;} // stop on the first instance of a backslash
-            }
-
-        }
+    Q_INVOKABLE void setIniPath(const QString& str){
+        if(str.length() > MAX_PATH)return;
+        memcpy(m_iniPath, str.data(), str.length()* sizeof(wchar_t));
     }
 
+    Q_INVOKABLE QString* readKey(const QString& section, const QString& keyName, const QString& errorVal = "NULL", const long bufSize=15){
+        wchar_t* section_arr = new wchar_t[section.length()];
+        wchar_t* key_arr = new wchar_t[keyName.length()];
+        wchar_t* err_arr = new wchar_t[errorVal.length()];
+        section.toWCharArray(section_arr);
+        keyName.toWCharArray(key_arr);
+        keyName.toWCharArray(err_arr);
+        wchar_t* dat_arr = new wchar_t[bufSize];
+
+        GetPrivateProfileString(section_arr, key_arr, err_arr, dat_arr, bufSize, m_iniPath);
+        delete[] section_arr;
+        delete[] key_arr;
+        delete[] err_arr;
+
+        return new QString(dat_arr);
+    }
+
+
 private:
-    TCHAR key[100];
-    TCHAR section[100];
-    TCHAR path[MAX_PATH];
-    DWORD   dirOutput = GetModuleFileNameW(NULL, path, MAX_PATH); // if Equal to 0, an error has occured.
+    wchar_t m_iniPath [MAX_PATH];
 
 };
-
-// class QConfigs
-// define a QSettings inside of it...
-
-// QVariant readKey(Const QString &keyName, enum Types); check what the data type can be converted to, or make override
-// void updateKey(Const QString& keyName, QVariant &keyValue [to String by safe conversion])
-// void appendKey(Const QString &keyName, Const QString &keyValue);
-// void testKey(Const QString &keyName);
-// void setCategory(Const QString &categoryName);
-// void relativeSource(ConstQString &sourceName);
-// QList<QVariant.toString [safe]> readListKey(Const QString &keyName, Const QChar &delimiter, enum Types);
-// QVariant convert(Const QString &value, Enum Types);
-// Void buildINI(Const QString &iniName); <- All functions beforehand add to a registry within the class
-// QList<QString> keys <- Private instance of aforementioned registry
 
 
 class Q_Searcher : public QObject{

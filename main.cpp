@@ -8,7 +8,6 @@ AI was also used to help translate the QMake file this project used to use.
 
 Though, as of now, AI is not being used for any purposes whatsoever.
 */
-
 #include <QApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -20,8 +19,8 @@ Though, as of now, AI is not being used for any purposes whatsoever.
 #include <QWebEngineProfile>
 #include <QMetaObject>
 #include "utils.hpp"
-#include "Windows.h"
-#include "cstdlib"
+// #include "Windows.h"
+// #include "cstdlib"
 #include <downloadWindow.hpp>
 
 // Folders "translations" and "qmltooling" are not strictly necessary in deployment.
@@ -32,34 +31,8 @@ bool initWebEngine = true;
 
 };
 
-
-wchar_t* getRawRootPath(int& lastChar){
-    wchar_t* pathArr= new wchar_t[MAX_PATH];
-    int idx = 0;
-    GetModuleFileNameW(NULL, pathArr, MAX_PATH);
-    for(int i = 3; i <=259; i++){
-        if(pathArr[i] == L'\\'){idx = i;}
-    }
-    pathArr [idx + 1]= L'\0'; // terminate string
-    lastChar = idx+1;
-    return pathArr;
-}
 int main(int argc, char *argv[])
 {
-    // SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
-    int lastIDX = 0;
-    wchar_t* dllpath = getRawRootPath(lastIDX);
-    wchar_t* lib_suffix = new wchar_t[4]{ L'L', L'I' , L'B', L'\0'};
-    memcpy(dllpath + lastIDX, lib_suffix, 8);
-    DLL_DIRECTORY_COOKIE cookie=AddDllDirectory(dllpath);
-    // if((long long)cookie == 0){
-    DWORD err = GetLastError();
-    qDebug() <<"LSTERR: "<<err;
-    qDebug()<<"COOKIE: "<<(long long) cookie;
-    // }
-    delete[] lib_suffix;
-    lib_suffix = nullptr;
-
     // qputenv("QSG_RENDER_LOOP", "basic");
     qputenv("QV4_JIT_CALL_THRESHOLD","1"); //Slower first-run, otherwise, helps ensure all functions are JIT-compiled.
     qputenv("QV4_CRASH_ON_STACKOVERFLOW", "1");
@@ -84,7 +57,6 @@ int main(int argc, char *argv[])
         delete currentFlags;
     }
 
-
     QtWebEngineQuick::initialize();
     QApplication app(argc, argv);
     //Creating cache dirs...
@@ -98,7 +70,7 @@ int main(int argc, char *argv[])
 
     bool wipeHistoryOnClose = true; // will expose an option to un-set this
 
-    qDebug()<<"usrstr: "<< Q_FileHelper::getLocalResource("usr/webcache", false);
+    // qDebug()<<"usrstr: "<< Q_FileHelper::getLocalResource("usr/webcache", false);
 
     //WEBENGINEPROFILE SETTINGS:
     QWebEngineProfile::defaultProfile()->setCachePath( Q_FileHelper::getLocalResource("usr/webcache", false).toString() );
