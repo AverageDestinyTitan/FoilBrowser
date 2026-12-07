@@ -7,7 +7,7 @@
 #include <QtCore/QUrl>
 #include <QDir>
 #include <qcoreapplication.h>
-#include <qsettings.h>
+// #include <qsettings.h>
 #include <QRegularExpression>
 #include <Windows.h>
 
@@ -25,16 +25,34 @@ inline wchar_t* m_getRawRootPath(int& lastChar){
 }
 
 
-class INIConfig : public QObject{
-    Q_OBJECT
-    QML_ELEMENT
+class INIConfig{
+    Q_GADGET
+    // Q_OBJECT
+    // QML_ELEMENT
 public:
-    Q_INVOKABLE void setIniPath(const QString& str){
-        if(str.length() > MAX_PATH)return;
-        memcpy(m_iniPath, str.data(), str.length()* sizeof(wchar_t));
+    // explicit INIConfig(QObject* parent = nullptr){}
+    Q_INVOKABLE void setIniPath(QString str, const bool isRelative = false){
+        qDebug()<<"SETINIPATH CALLED!";
+        if( (str.length() > MAX_PATH) || (str.isEmpty() || str.isNull()) )return;
+        if(isRelative == false){
+            memcpy(m_iniPath, str.data(), str.length()* sizeof(wchar_t));
+        }else{
+            wchar_t* deep_copy = new wchar_t[MAX_PATH];
+            memcpy(deep_copy, m_iniPath, MAX_PATH * sizeof(wchar_t));
+            QString* temp = new QString(deep_copy);
+            if(str[0] == '\\' )str.remove( 0, 1);
+            void* src = static_cast<void*>(m_iniPath + temp->lastIndexOf(L'\\')+1);
+            memcpy(src, str.data(), str.length() * sizeof(wchar_t));
+
+            delete[]deep_copy;
+            delete temp;
+            // qDebug()<< "PATH: "<<QString(m_iniPath).nullTerminated();
+        }
+
     }
 
     Q_INVOKABLE QString* readKey(const QString& section, const QString& keyName, const QString& errorVal = "NULL", const long bufSize=15){
+        if(bufSize < 1)return new QString();
         wchar_t* section_arr = new wchar_t[section.length()];
         wchar_t* key_arr = new wchar_t[keyName.length()];
         wchar_t* err_arr = new wchar_t[errorVal.length()];
@@ -53,7 +71,8 @@ public:
 
 
 private:
-    wchar_t m_iniPath [MAX_PATH];
+    int m_lastIDX = 0;
+    wchar_t* m_iniPath = m_getRawRootPath(m_lastIDX);
 
 };
 
@@ -109,7 +128,7 @@ public:
         else { returnURL = QUrl::fromUserInput(userInput);}
         return returnURL;
     }
-// signals:
+    // signals:
 private:
     const QString m_https = "https://";
     QList <QString> m_registeredEngineURLs{

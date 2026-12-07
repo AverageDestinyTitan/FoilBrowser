@@ -33,6 +33,7 @@ bool initWebEngine = true;
 
 int main(int argc, char *argv[])
 {
+    // qDebug()<< "KEY: " << conf.readKey("sec", "key", "0", 1);
     // qputenv("QSG_RENDER_LOOP", "basic");
     qputenv("QV4_JIT_CALL_THRESHOLD","1"); //Slower first-run, otherwise, helps ensure all functions are JIT-compiled.
     qputenv("QV4_CRASH_ON_STACKOVERFLOW", "1");
@@ -63,8 +64,8 @@ int main(int argc, char *argv[])
     Q_FileHelper::mkFolder("usr");
     Q_FileHelper::mkFolder("usr/shaders");
     Q_FileHelper::mkFolder("usr/qml");
-    Q_FileHelper::mkFolder("usr/webcache");
-    Q_FileHelper::mkFolder("usr/webstorage");
+    // Q_FileHelper::mkFolder("usr/webcache");
+    // Q_FileHelper::mkFolder("usr/webstorage");
     Q_FileHelper::mkFolder("qmlcache");
     qputenv( "QML_DISK_CACHE_PATH", QByteArray(Q_FileHelper::getLocalResource("qmlcache").toString().toLocal8Bit())); // Will need this sooner or later...
 
@@ -73,12 +74,15 @@ int main(int argc, char *argv[])
     // qDebug()<<"usrstr: "<< Q_FileHelper::getLocalResource("usr/webcache", false);
 
     //WEBENGINEPROFILE SETTINGS:
-    QWebEngineProfile::defaultProfile()->setCachePath( Q_FileHelper::getLocalResource("usr/webcache", false).toString() );
-    QWebEngineProfile::defaultProfile()->setPersistentStoragePath( Q_FileHelper::getLocalResource("usr/webstorage", false).toString() );
     QWebEngineProfile::defaultProfile()->setHttpCacheType(QWebEngineProfile::HttpCacheType::DiskHttpCache);
     QWebEngineProfile::defaultProfile() ->setPersistentCookiesPolicy(QWebEngineProfile::PersistentCookiesPolicy::AllowPersistentCookies);
-    QWebEngineProfile::defaultProfile() ->setPersistentPermissionsPolicy(QWebEngineProfile::PersistentPermissionsPolicy::AskEveryTime);
+    QWebEngineProfile::defaultProfile() ->setPersistentPermissionsPolicy(QWebEngineProfile::PersistentPermissionsPolicy::StoreOnDisk);
     QWebEngineProfile::defaultProfile()->setHttpAcceptLanguage("en-US");
+    QWebEngineProfile::defaultProfile()->setCachePath( app.applicationDirPath() + "/usr/webcache");
+    QWebEngineProfile::defaultProfile()->setPersistentStoragePath( app.applicationDirPath() + "/usr/webstorage");
+    qDebug() << "IS OTR: " <<QWebEngineProfile::defaultProfile()->isOffTheRecord();
+    qDebug() << "PATHWEB: " <<app.applicationDirPath() + "/usr/webcache";
+
 
     int fontid = QFontDatabase::addApplicationFont(Q_FileHelper::getLocalResource("font/FONT_MAIN.ttf").toString() ); // consider custom fonts?
     if(fontid != -1){
@@ -106,6 +110,9 @@ int main(int argc, char *argv[])
     wnd->contentItem()->setSmooth(false);
     wnd->contentItem()->setAntialiasing(false);
     wnd->setColor(QColor(80, 80, 80));
+    INIConfig conf;
+    conf.setIniPath("conf.ini", true);
+    qDebug () << "KEY CONTENTS: "<<*conf.readKey("sec", "key","0", 2);
     Q_DownloadWindow* widg =  new Q_DownloadWindow(nullptr);
     QObject::connect(QWebEngineProfile::defaultProfile(), &QWebEngineProfile::downloadRequested, [&](QWebEngineDownloadRequest* req){
         widg->showWithReq(wnd, req);
