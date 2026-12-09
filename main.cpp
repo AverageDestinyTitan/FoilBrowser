@@ -100,6 +100,8 @@ int main(int argc, char *argv[])
     Beep(500, 30);
     Beep(800, 70);
     Beep(1500, 100);
+    INIConfig conf;
+    conf.setIniPath("conf.ini", true);
 
     QQmlApplicationEngine engine;
     engine.loadFromModule( "App.Core", "Main" );
@@ -107,12 +109,12 @@ int main(int argc, char *argv[])
 
     QQuickWindow* wnd = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
     wnd->setFlags(Qt::Window | Qt::FramelessWindowHint);
+    QString* ptr_flag_onTop = conf.readKey("Window","alwaysOnTop","0");
+    if(*ptr_flag_onTop !="0")
+        wnd->setFlag(Qt::WindowStaysOnTopHint);
     wnd->contentItem()->setSmooth(false);
     wnd->contentItem()->setAntialiasing(false);
-    wnd->setColor(QColor(80, 80, 80));
-    INIConfig conf;
-    conf.setIniPath("conf.ini", true);
-    qDebug () << "KEY CONTENTS: "<<*conf.readKey("sec", "key","0", 2);
+    wnd->setColor(QColor::fromString(*conf.readKey("Window", "color", "#FFF0F0F0",10)));
     Q_DownloadWindow* widg =  new Q_DownloadWindow(nullptr);
     QObject::connect(QWebEngineProfile::defaultProfile(), &QWebEngineProfile::downloadRequested, [&](QWebEngineDownloadRequest* req){
         widg->showWithReq(wnd, req);

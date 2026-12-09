@@ -6,9 +6,6 @@ import QtWebEngine;
 import QtQuick.Effects;
 import QComponents;
 
-//Consider making a helper function to return the Qt.Point value, except, with a shorter name
-//example signature: pt(x, y)
-
 Window{
   id: root;
   objectName: "ROOTWIN";
@@ -18,7 +15,7 @@ Window{
   height: 600;
   minimumHeight: root.m_tbWidth;
   minimumWidth: 450;
-  color: "#808080";
+  // color: "#808080";
   Rectangle{
     id: baserect; // solely to allow shader effects to be applied across the whole window
     color: root.color;

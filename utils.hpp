@@ -26,12 +26,11 @@ inline wchar_t* m_getRawRootPath(int& lastChar){
 
 
 class INIConfig{
-    Q_GADGET
-    // Q_OBJECT
-    // QML_ELEMENT
 public:
-    // explicit INIConfig(QObject* parent = nullptr){}
-    Q_INVOKABLE void setIniPath(QString str, const bool isRelative = false){
+    ~INIConfig(){
+        delete[] m_iniPath;
+    }
+    void setIniPath(QString str, const bool isRelative = false){
         qDebug()<<"SETINIPATH CALLED!";
         if( (str.length() > MAX_PATH) || (str.isEmpty() || str.isNull()) )return;
         if(isRelative == false){
@@ -43,32 +42,27 @@ public:
             if(str[0] == '\\' )str.remove( 0, 1);
             void* src = static_cast<void*>(m_iniPath + temp->lastIndexOf(L'\\')+1);
             memcpy(src, str.data(), str.length() * sizeof(wchar_t));
-
             delete[]deep_copy;
             delete temp;
-            // qDebug()<< "PATH: "<<QString(m_iniPath).nullTerminated();
         }
-
     }
 
-    Q_INVOKABLE QString* readKey(const QString& section, const QString& keyName, const QString& errorVal = "NULL", const long bufSize=15){
-        if(bufSize < 1)return new QString();
+    QString* readKey(const QString& section, const QString& keyName, const QString& errorVal = "NULL", const long bufSize=2){
+        if(bufSize <=1 )return nullptr;
         wchar_t* section_arr = new wchar_t[section.length()];
         wchar_t* key_arr = new wchar_t[keyName.length()];
         wchar_t* err_arr = new wchar_t[errorVal.length()];
         section.toWCharArray(section_arr);
         keyName.toWCharArray(key_arr);
-        keyName.toWCharArray(err_arr);
+        errorVal.toWCharArray(err_arr);
         wchar_t* dat_arr = new wchar_t[bufSize];
 
-        GetPrivateProfileString(section_arr, key_arr, err_arr, dat_arr, bufSize, m_iniPath);
+        GetPrivateProfileStringW(section_arr, key_arr, err_arr, dat_arr, bufSize, m_iniPath);
         delete[] section_arr;
         delete[] key_arr;
         delete[] err_arr;
-
         return new QString(dat_arr);
     }
-
 
 private:
     int m_lastIDX = 0;
@@ -191,21 +185,20 @@ public:
     }
 
 
-    static Q_INVOKABLE QString readLines_String(const QString &path_name, const qint64 &lineCount = -1,const bool &simplifyOutput = true, const QString &separatorString = "", const bool &prependSeparator = true, const QString &verbatimFlagString = "", const bool &forceSeparatorOnVerbatimStrings = false){
+    static Q_INVOKABLE QString readLines_String(const QString &path_name, qint64 lineCount = -1,bool simplifyOutput = true, const QString &separatorString = "", bool prependSeparator = true, const QString &verbatimFlagString = "", bool forceSeparatorOnVerbatimStrings = false){
         // If the lineCount is less than 0, it will simply read forever.
         QString out_str = "";
         QFile fileToRead(path_name);
         bool useSeparator = !separatorString.isEmpty();
         bool verbatim_FLAG = false;
         bool verbatimFlagIsEmpty = verbatimFlagString.isEmpty();
-        qint64 priv_line_count = 0;
-        if(lineCount < 0){priv_line_count = LLONG_MAX;}
-        else{priv_line_count = lineCount;}
+        // qint64 priv_line_count = 0;
+        if(lineCount < 0){lineCount = LLONG_MAX;}
 
         if(lineCount == 0 ||  path_name.isEmpty() ) return ""; // No empty strings!
         if( fileToRead.open(QIODevice::ReadOnly | QIODevice::Text) ){
             QTextStream readHandler(&fileToRead);
-            for(qint64 i = 0; i < priv_line_count; i++){
+            for(qint64 i = 0; i < lineCount; i++){
                 QString currentLine = readHandler.readLine();
                 if( currentLine.isNull() ){ break; } // stop on End-Of-File
                 else {
@@ -228,7 +221,7 @@ public:
         } // IF file opens
         if( fileToRead.isOpen() ) fileToRead.close();
         return out_str;
-    }
+}
 
     //Consider adding tools to make files and paths...
     // void mkPath(Const QString &pathName)
