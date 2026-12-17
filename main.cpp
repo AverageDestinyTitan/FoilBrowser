@@ -10,7 +10,6 @@ Though, as of now, AI is not being used for any purposes whatsoever.
 */
 #include <QApplication>
 #include <QQmlApplicationEngine>
-#include <QQmlContext>
 #include <QtWebEngineQuick>
 #include <QFontDatabase>
 #include <QFont>
@@ -22,7 +21,6 @@ Though, as of now, AI is not being used for any purposes whatsoever.
 // #include "Windows.h"
 // #include "cstdlib"
 #include <downloadWindow.hpp>
-
 // Folders "translations" and "qmltooling" are not strictly necessary in deployment.
 // The "\qml\QtQuick\Controls" folder contains files that may be safely removed.
 
@@ -100,27 +98,24 @@ int main(int argc, char *argv[])
     Beep(500, 30);
     Beep(800, 70);
     Beep(1500, 100);
-    INIConfig conf;
-    conf.setIniPath("conf.ini", true);
-
+    // INIConfig conf;
+    // conf.setIniPath("conf.ini", true);
     QQmlApplicationEngine engine;
     engine.loadFromModule( "App.Core", "Main" );
     if( engine.rootObjects().isEmpty() )return 1;
 
     QQuickWindow* wnd = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
     wnd->setFlags(Qt::Window | Qt::FramelessWindowHint);
-    QString* ptr_flag_onTop = conf.readKey("Window","alwaysOnTop","0");
-    if(*ptr_flag_onTop !="0")
-        wnd->setFlag(Qt::WindowStaysOnTopHint);
     wnd->contentItem()->setSmooth(false);
     wnd->contentItem()->setAntialiasing(false);
-    wnd->setColor(QColor::fromString(*conf.readKey("Window", "color", "#FFF0F0F0",10)));
+    wnd->setColor(QColor(80,80,80));
     Q_DownloadWindow* widg =  new Q_DownloadWindow(nullptr);
-    QObject::connect(QWebEngineProfile::defaultProfile(), &QWebEngineProfile::downloadRequested, [&](QWebEngineDownloadRequest* req){
+    QObject::connect(QWebEngineProfile::defaultProfile(), &QWebEngineProfile::downloadRequested, widg, [&](QWebEngineDownloadRequest* req){
         widg->showWithReq(wnd, req);
     });
-    wnd->setVisible(true);
 
+    engine.collectGarbage();
+    wnd->setVisible(true);
     int ret = QApplication::exec( );
     // after exec:
     if(wipeHistoryOnClose == true)QWebEngineProfile::defaultProfile() -> clearAllVisitedLinks();

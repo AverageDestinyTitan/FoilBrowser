@@ -168,9 +168,9 @@ protected:
         m_searchHandlerRef = parentItem()->findChild<Q_Searcher*>("searchHandler", Qt::FindChildOption::FindDirectChildrenOnly);
         if(m_searchHandlerRef != nullptr){
             registerComponent("WebTab.qml", "webtab");
-            QMap<QString, QVariant>* tempMap = new QMap<QString, QVariant>();
+            QVariantMap* tempMap = new QVariantMap();
             tempMap->insert("url", m_searchHandlerRef->getURL(""));
-            createObject("webtab", true, QVariantMap(*tempMap));
+            createObject("webtab", true, *tempMap);
             tempMap->detach();
             delete tempMap;
         } // perhaps a defaultTabType should be specified in an INI file?

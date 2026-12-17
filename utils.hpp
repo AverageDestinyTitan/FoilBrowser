@@ -24,53 +24,6 @@ inline wchar_t* m_getRawRootPath(int& lastChar){
     return pathArr;
 }
 
-
-class INIConfig{
-public:
-    ~INIConfig(){
-        delete[] m_iniPath;
-    }
-    void setIniPath(QString str, const bool isRelative = false){
-        qDebug()<<"SETINIPATH CALLED!";
-        if( (str.length() > MAX_PATH) || (str.isEmpty() || str.isNull()) )return;
-        if(isRelative == false){
-            memcpy(m_iniPath, str.data(), str.length()* sizeof(wchar_t));
-        }else{
-            wchar_t* deep_copy = new wchar_t[MAX_PATH];
-            memcpy(deep_copy, m_iniPath, MAX_PATH * sizeof(wchar_t));
-            QString* temp = new QString(deep_copy);
-            if(str[0] == '\\' )str.remove( 0, 1);
-            void* src = static_cast<void*>(m_iniPath + temp->lastIndexOf(L'\\')+1);
-            memcpy(src, str.data(), str.length() * sizeof(wchar_t));
-            delete[]deep_copy;
-            delete temp;
-        }
-    }
-
-    QString* readKey(const QString& section, const QString& keyName, const QString& errorVal = "NULL", const long bufSize=2){
-        if(bufSize <=1 )return nullptr;
-        wchar_t* section_arr = new wchar_t[section.length()];
-        wchar_t* key_arr = new wchar_t[keyName.length()];
-        wchar_t* err_arr = new wchar_t[errorVal.length()];
-        section.toWCharArray(section_arr);
-        keyName.toWCharArray(key_arr);
-        errorVal.toWCharArray(err_arr);
-        wchar_t* dat_arr = new wchar_t[bufSize];
-
-        GetPrivateProfileStringW(section_arr, key_arr, err_arr, dat_arr, bufSize, m_iniPath);
-        delete[] section_arr;
-        delete[] key_arr;
-        delete[] err_arr;
-        return new QString(dat_arr);
-    }
-
-private:
-    int m_lastIDX = 0;
-    wchar_t* m_iniPath = m_getRawRootPath(m_lastIDX);
-
-};
-
-
 class Q_Searcher : public QObject{
     Q_OBJECT
     QML_ELEMENT
