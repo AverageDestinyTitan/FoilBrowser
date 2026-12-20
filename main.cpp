@@ -38,6 +38,7 @@ int main(int argc, char *argv[])
     qputenv("QV4_JS_MAX_STACK_SIZE","4000"); //Default stack size is 4 MB (4,000,000 Bytes)
     qputenv("QV4_MAX_CALL_DEPTH","1"); // Recursion? nuh uh.
 
+    QGuiApplication::setDesktopSettingsAware(false);
     QCoreApplication::setAttribute(Qt::AA_DisableShaderDiskCache);
     qputenv("QSG_RHI_DISABLE_SHADER_DISK_CACHE", "1"); //Really? We had to do the Attribute AND environment variable?
     QSurfaceFormat::defaultFormat().setSamples(-1);
@@ -72,12 +73,12 @@ int main(int argc, char *argv[])
     // qDebug()<<"usrstr: "<< Q_FileHelper::getLocalResource("usr/webcache", false);
 
     //WEBENGINEPROFILE SETTINGS:
+    QWebEngineProfile::defaultProfile()->setCachePath( app.applicationDirPath() + "/usr/webcache");
+    QWebEngineProfile::defaultProfile()->setPersistentStoragePath( app.applicationDirPath() + "/usr/webstorage");
     QWebEngineProfile::defaultProfile()->setHttpCacheType(QWebEngineProfile::HttpCacheType::DiskHttpCache);
     QWebEngineProfile::defaultProfile() ->setPersistentCookiesPolicy(QWebEngineProfile::PersistentCookiesPolicy::AllowPersistentCookies);
     QWebEngineProfile::defaultProfile() ->setPersistentPermissionsPolicy(QWebEngineProfile::PersistentPermissionsPolicy::StoreOnDisk);
     QWebEngineProfile::defaultProfile()->setHttpAcceptLanguage("en-US");
-    QWebEngineProfile::defaultProfile()->setCachePath( app.applicationDirPath() + "/usr/webcache");
-    QWebEngineProfile::defaultProfile()->setPersistentStoragePath( app.applicationDirPath() + "/usr/webstorage");
     qDebug() << "IS OTR: " <<QWebEngineProfile::defaultProfile()->isOffTheRecord();
     qDebug() << "PATHWEB: " <<app.applicationDirPath() + "/usr/webcache";
 
@@ -98,8 +99,6 @@ int main(int argc, char *argv[])
     Beep(500, 30);
     Beep(800, 70);
     Beep(1500, 100);
-    // INIConfig conf;
-    // conf.setIniPath("conf.ini", true);
     QQmlApplicationEngine engine;
     engine.loadFromModule( "App.Core", "Main" );
     if( engine.rootObjects().isEmpty() )return 1;
@@ -114,10 +113,12 @@ int main(int argc, char *argv[])
         widg->showWithReq(wnd, req);
     });
 
-    engine.collectGarbage();
     wnd->setVisible(true);
+    engine.clearComponentCache();
+    engine.collectGarbage();
+
     int ret = QApplication::exec( );
     // after exec:
-    if(wipeHistoryOnClose == true)QWebEngineProfile::defaultProfile() -> clearAllVisitedLinks();
+    // if(wipeHistoryOnClose == true)QWebEngineProfile::defaultProfile() -> clearAllVisitedLinks();
     return ret;
 }

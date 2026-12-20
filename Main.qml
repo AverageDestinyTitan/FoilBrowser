@@ -31,7 +31,6 @@ Window{
   property int tabLimit: -1; // make this a property of QQUickStack
   // property Component webTabComponent : Qt.createComponent("WebTab.qml");
   property Component pageLoaderComponent: Qt.createComponent("PageLoaderPopup.qml");
-  property Component downloadPageComponent: Qt.createComponent("DownloadPage.qml");
   property Component permissionPageComponent: Qt.createComponent("PermissionPage.qml");
   property bool enableShaders: true;
 
@@ -93,12 +92,11 @@ Window{
       // enabled: false;
       ignoreUnknownSignals: true;
       function onPermissionRequested ( permission ) {
-        console.log("permission requested!");
-        // if(permission.isValid !== true){console.log("invalid request!");return;}
-        if(permission.permissionType === WebEnginePermission.PermissionType.Notifications){console.log("can't do notifications!");permission.deny(); return;}
+        if(permission.isValid !== true){return;}
+        if(permission.permissionType === WebEnginePermission.PermissionType.Notifications){permission.deny(); return;}
 
-        if(permission.state !== WebEnginePermission.State.Ask){console.log("already granted!"); return;}
-        var dialog = root.pageLoaderComponent.createObject(root, {win: root, content: root.permissionPageComponent.createObject( null, { requestedPermission : permission} )} );
+        if(permission.state !== WebEnginePermission.State.Ask){return;}
+        /*var dialog = */root.pageLoaderComponent.createObject(root, {win: root, content: root.permissionPageComponent.createObject( null, { requestedPermission : permission} )} );
       }
 
       function onFullScreenRequested( request ){
@@ -114,23 +112,19 @@ Window{
       function onCloseRequested() { webBox.deleteTab(webBox.currentIndex); }
 
       // UI-related functions here:
-      function onUrlChanged(){console.log("URL CHANGED!");searchBar.text = webBox.readPropertyCache("url", "NULL").toString(); }
-      function onLoadProgressChanged(){console.log("Progress changed!");progressbar.value = webBox.readPropertyCache("loadProgress", 0.0)/100.0; console.log(webBox.readPropertyCache("loadProgress", 0.0)/100.0);}
+      function onUrlChanged(){searchBar.text = webBox.readPropertyCache("url", "NULL").toString(); }
+      function onLoadProgressChanged(){progressbar.value = webBox.readPropertyCache("loadProgress", 0.0)/100.0;}
     }
 
   } // ![StackWidget]
   // property alias tabs: webBox.children;
   // property Item currentView: webBox.tabAtIndex(webBox.getcurrentIndex());
 
-
-  Loader{
-    id: colorAdjustmentMenuLDR;
-    active: false;
-    onActiveChanged: console.log("activity: ", active);
-    sourceComponent: Component{
       PageLoaderPopup{
+        id: clrAdjustmentPage;
         win:root;
-        onClosing: colorAdjustmentMenuLDR.active = false;
+        visible: false;
+        onVisibleChanged: gc();
         transientParent: root;
         destroyOnClose: false;
         width: 300; height: 300;
@@ -142,6 +136,11 @@ Window{
           colorization_R_control.spinbox.onCurrentvalueChanged: colorValues.colorization_R = colorization_R_control.spinbox.currentvalue;
           colorization_G_control.spinbox.onCurrentvalueChanged: colorValues.colorization_G = colorization_G_control.spinbox.currentvalue;
           colorization_B_control.spinbox.onCurrentvalueChanged: colorValues.colorization_B = colorization_B_control.spinbox.currentvalue;
+
+          quantization_R.spinbox.onCurrentvalueChanged: effect.depth_R = Math.round(quantization_R.spinbox.currentvalue);
+          quantization_G.spinbox.onCurrentvalueChanged: effect.depth_G = Math.round(quantization_G.spinbox.currentvalue);
+          quantization_B.spinbox.onCurrentvalueChanged: effect.depth_B = Math.round(quantization_B.spinbox.currentvalue);
+
           Component.onCompleted:{ // we just restore color values from colorValues [QtObject]
             saturation_control.spinbox.setValue(colorValues.saturation);
             contrast_control.spinbox.setValue(colorValues.contrast);
@@ -151,13 +150,15 @@ Window{
             colorization_R_control.spinbox.setValue(colorValues.colorization_R);
             colorization_G_control.spinbox.setValue(colorValues.colorization_G);
             colorization_B_control.spinbox.setValue(colorValues.colorization_B);
+
+            quantization_R.spinbox.setValue(effect.depth_R);
+            quantization_G.spinbox.setValue(effect.depth_G);
+            quantization_B.spinbox.setValue(effect.depth_B);
           }
 
         }
 
       }
-    }
-  } // ![ColorAdjustmentsLoader]
 
   TB{
     // win: root;
@@ -191,7 +192,7 @@ Window{
       hitbox.acceptedButtons: Qt.LeftButton | Qt.RightButton;
       hitbox.onLongPressed: ()=>{webBox.layer.enabled ^=1}
       hitbox.onTapped: (eventPoint, button)=>{
-                         if(button === Qt.LeftButton) colorAdjustmentMenuLDR.active ^=1;
+                         if(button === Qt.LeftButton)  clrAdjustmentPage.visible^=1;
                          if(button === Qt.RightButton) webBox.layer.enabled ^=1;
                        }
       // JUST A PLACEHOLDER!
@@ -264,21 +265,19 @@ Window{
     sequence: "Ctrl+W";
     onActivated: {webBox.deleteTab(webBox.currentIndex);}}
 
-  Loader{
-    active: root.enableShaders;
-
-    sourceComponent: Component{
       ShaderEffectSource{
         id:effect_src;
         parent: root.contentItem;
         z: 10;
         sourceItem: root.contentItem;
         mipmap: false; recursive: false;
-        // antialiasing and whatnot?
+        visible : root.enableShaders;
+        onVisibleChanged: gc();
         ShaderEffect{
           id: effect
           parent: root.contentItem;
-          visible: true; anchors.fill: parent;
+          visible: root.enableShaders;
+          anchors.fill: parent;
           z: 10;
           property variant source: effect_src;
           smooth: root.contentItem; antialiasing: root.contentItem.antialiasing;
@@ -288,9 +287,6 @@ Window{
           fragmentShader: Q_FileHelper.getLocalResource("usr/shaders/shaderMain.frag.qsb", true);
         }
       }// ![Effect source]
-    }// ![Component Wrapper]
-
-  }
 
   FPSCounter{
     id: fpsTimer;
